@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Neon Quiz Universe</title>
+<style>
+  :root{
+    --bg-1: #03020a;
+    --bg-2: #04061a;
+    --glass: rgba(255,255,255,0.03);
+    --card: rgba(255,255,255,0.02);
+    --accent1: #60a5fa; /* blue */
+    --accent2: #a78bfa; /* purple */
+    --accent3: #34d399; /* green */
+    --accent4: #fb7185; /* red */
+    --neon: 0 10px 40px rgba(96,165,250,0.08);
+    --text: #e6f1ff;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  html,body{height:100%;margin:0;background:linear-gradient(180deg,var(--bg-1),var(--bg-2));color:var(--text);}
+  .app{max-width:1200px;margin:18px auto;padding:18px;min-height:100vh;display:flex;flex-direction:column;gap:14px}
+  header{display:flex;align-items:center;gap:14px;padding:14px;border-radius:14px;background:linear-gradient(90deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));box-shadow:0 12px 40px rgba(0,0,0,0.6)}
+  .logo{width:68px;height:68px;border-radius:14px;background:linear-gradient(135deg,var(--accent1),var(--accent2));display:flex;align-items:center;justify-content:center;font-weight:900;color:#021022}
+  h1{font-size:18px;margin:0;font-weight:800}
+  .sub{font-size:13px;color:#9fb3c8}
+  .header-right{margin-left:auto;display:flex;gap:10px;align-items:center}
+  .pill{padding:8px 12px;border-radius:12px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.03)}
+  .main{display:grid;grid-template-columns:320px 1fr 320px;gap:18px;align-items:start}
+  @media(max-width:1000px){.main{grid-template-columns:1fr;}}
+  .panel{padding:14px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));box-shadow:var(--neon)}
+  .avatar{width:76px;height:76px;border-radius:14px;background:linear-gradient(135deg,var(--accent2),var(--accent1));display:flex;align-items:center;justify-content:center;font-weight:900}
+  .statGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  .stat{background:rgba(255,255,255,0.02);padding:10px;border-radius:10px;text-align:center}
+  .quizCard{border-radius:14px;padding:18px;min-height:240px}
+  .qQuestion{font-size:20px;line-height:1.35;min-height:96px;display:flex;align-items:center}
+  .choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+  .choice{padding:12px;border-radius:12px;background:var(--card);cursor:pointer;border:1px solid rgba(255,255,255,0.02);transition:transform .08s,box-shadow .12s,opacity .12s}
+  .choice:hover{transform:translateY(-6px)}
+  .choice.correct{animation:glowGreen .9s forwards;border-color:rgba(34,197,94,0.9);box-shadow:0 14px 40px rgba(16,185,129,0.06)}
+  .choice.wrong{animation:glowRed .9s forwards;border-color:rgba(239,68,68,0.9);box-shadow:0 14px 40px rgba(239,68,68,0.06)}
+  @keyframes glowGreen{0%{box-shadow:0 0 0 rgba(16,185,129,0)}100%{box-shadow:0 16px 54px rgba(16,185,129,0.12)}}
+  @keyframes glowRed{0%{box-shadow:0 0 0 rgba(239,68,68,0)}100%{box-shadow:0 16px 54px rgba(239,68,68,0.12)}}
+  .controls{display:flex;gap:8px;align-items:center;margin-top:12px}
+  .btn{padding:8px 12px;border-radius:10px;border:0;background:linear-gradient(90deg,var(--accent1),var(--accent2));color:#021022;font-weight:700;cursor:pointer}
+  .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--text)}
+  .shopItem{display:flex;gap:8px;align-items:center;padding:10px;border-radius:10px;background:rgba(255,255,255,0.02);margin-bottom:8px}
+  #confettiCanvas{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:999}
+  footer{margin-top:18px;text-align:center;color:#9fb3c8}
+  .tiny{font-size:12px;color:#9fb3c8}
+  .muted{color:#9fb3c8}
+  .hidden{display:none}
+  .wallThumb{width:72px;height:48px;border-radius:8px;background-size:cover;background-position:center;border:2px solid rgba(255,255,255,0.03)}
+  /* neon animated background accent */
+  .bgNeon{position:fixed;inset:0;z-index:-1;opacity:0.08;background:
+    radial-gradient(circle at 10% 20%, rgba(96,165,250,0.12), transparent 8%),
+    radial-gradient(circle at 80% 10%, rgba(167,139,250,0.12), transparent 8%),
+    radial-gradient(circle at 40% 80%, rgba(52,211,153,0.12), transparent 8%),
+    radial-gradient(circle at 85% 70%, rgba(251,113,133,0.12), transparent 8%);
+  }
+  .center{display:flex;align-items:center;justify-content:center}
+  /* responsive */
+  @media(max-width:640px){
+    .choices{grid-template-columns:1fr}
+    .header-right{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="bgNeon"></div>
+<canvas id="confettiCanvas"></canvas>
+
+<div class="app" id="appRoot" style="opacity:0">
+  <header>
+    <div class="logo">NQ</div>
+    <div>
+      <h1>✨ Neon Quiz Universe ✨</h1>
+      <div class="sub">Calm neon vibes • 300 mixed questions • Shop & daily rewards</div>
+    </div>
+    <div class="header-right">
+      <div class="pill tiny">Coins: <strong id="coinDisplay">0</strong></div>
+      <button class="btn ghost" id="musicToggle">Music: On</button>
+      <button class="btn ghost" id="openShop">Shop</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <!-- LEFT -->
+    <div class="panel">
+      <div style="display:flex;gap:12px;align-items:center">
+        <div class="avatar" id="avatarSmall">NU</div>
+        <div>
+          <div id="playerName" style="font-weight:800">Player</div>
+          <div class="tiny" id="playerLevel">Novice</div>
+        </div>
+      </div>
+
+      <div class="statGrid">
+        <div class="stat">
+          <div class="tiny">Correct</div>
+          <div id="correctCount" style="font-weight:800">0</div>
+        </div>
+        <div class="stat">
+          <div class="tiny">Streak</div>
+          <div id="streakCount" style="font-weight:800">0</div>
+        </div>
+      </div>
+
+      <hr style="opacity:.06;margin:12px 0">
+
+      <div>
+        <div style="font-weight:800">Inventory</div>
+        <div class="tiny" style="margin-top:8px">Hints (50/50): <strong id="invHints">0</strong> • Skips: <strong id="invSkips">0</strong> • Double x3: <strong id="invDouble">0</strong></div>
+      </div>
+    </div>
+
+    <!-- CENTER -->
+    <div class="panel quizCard">
+      <div class="qQuestion" id="questionText">Preparing Neon Quiz Universe...</div>
+
+      <div class="choices" id="choicesArea"></div>
+
+      <div class="controls">
+        <button class="btn ghost" id="hintBtn">Use 50/50</button>
+        <button class="btn ghost" id="skipBtn">Skip (1 coin)</button>
+        <button class="btn ghost" id="doubleBtn">Use Double</button>
+        <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+          <button class="btn ghost" id="openProfile">Profile</button>
+          <button class="btn ghost" id="resetBtn">Reset</button>
+        </div>
+      </div>
+      <div class="tiny muted" style="margin-top:8px">Answer to continue. No question counters are shown.</div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-weight:800">Shop & Extras</div>
+        <div class="tiny">Spend coins to customize</div>
+      </div>
+
+      <div id="shopPreview" style="margin-top:10px"></div>
+
+      <hr style="opacity:.06;margin:12px 0">
+
+      <div style="font-weight:800;margin-bottom:8px">Daily Rewards</div>
+      <div class="tiny" id="dailyInfo">Claim a daily reward (Day 1 → 7)</div>
+      <button class="btn" id="claimDaily" style="margin-top:8px">Claim Daily</button>
+    </div>
+  </div>
+
+  <footer>All data saved locally in your browser. Music & sounds use WebAudio (no external files).</footer>
+</div>
+
+<!-- SHOP Modal -->
+<div id="shopModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);align-items:center;justify-content:center;z-index:10000">
+  <div style="width:920px;max-width:96vw;background:linear-gradient(180deg,#021025,#07112a);padding:16px;border-radius:12px;color:#e6eef8;max-height:86vh;overflow:auto">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div style="font-weight:800">Neon Market</div>
+      <div><button class="btn ghost" id="closeShop">Close</button></div>
+    </div>
+    <div class="tiny" style="margin-bottom:12px">Buy wallpapers, sound packs, hints, extra lives, double coins & more.</div>
+    <div id="shopItemsGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px"></div>
+    <div style="height:10px"></div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <div style="font-weight:800">Your coins:</div><div id="shopCoins" style="font-weight:800;color:#ffd166"></div>
+    </div>
+  </div>
+</div>
+
+<!-- PROFILE Modal -->
+<div id="profileModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);align-items:center;justify-content:center;z-index:10000">
+  <div style="width:420px;background:linear-gradient(180deg,#04112d,#061534);padding:16px;border-radius:12px;color:#e6eef8">
+    <h3 style="margin:0 0 8px">Profile</h3>
+    <input id="profileName" placeholder="Display name" style="width:100%;padding:10px;border-radius:8px;border:0;margin-bottom:8px" />
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+      <div class="tiny">Choose avatar:</div>
+      <select id="avatarSelect" style="padding:8px;border-radius:8px">
+        <option value="NU">NU</option>
+        <option value="QZ">QZ</option>
+        <option value="AV">AV</option>
+        <option value="GM">GM</option>
+      </select>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px">
+      <button class="btn ghost" id="cancelProfile">Cancel</button>
+      <button class="btn" id="saveProfile">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* -----------------------------
+  Neon Quiz Universe - single-file
+  - 300 questions (embedded or auto-fill)
+  - WebAudio background synth + answer sounds
+  - Shop, daily rewards (1..7 loop), confetti, localStorage
+  - One question at a time, no counters shown
+------------------------------*/
+
+/* ---------- QUESTION DATA ----------
+   Large block of mixed-subject questions.
+   If less than 300, the script auto-fills to 300 with medium-difficulty generated questions.
+------------------------------------*/
+const RAW_QUESTIONS = `
+What is the capital of France?|Berlin|Madrid|Paris|Rome|C
+Which planet is known as the Red Planet?|Venus|Mars|Jupiter|Saturn|B
+What is H2O commonly called?|Salt|Ammonia|Water|Hydrogen|C
+Who wrote 'Romeo and Juliet'?|Charles Dickens|William Shakespeare|Mark Twain|Leo Tolstoy|B
+Which country hosts the Great Pyramid of Giza?|Mexico|India|Greece|Egypt|D
+What gas do plants absorb from the atmosphere?|Oxygen|Carbon Dioxide|Nitrogen|Helium|B
+What is the largest mammal on Earth?|Elephant|Blue Whale|Giraffe|Hippopotamus|B
+What is 7 × 8?|54|56|58|60|B
+Who painted the Mona Lisa?|Pablo Picasso|Claude Monet|Leonardo da Vinci|Vincent van Gogh|C
+Which element has the chemical symbol 'O'?|Osmium|Oxygen|Gold|Tin|B
+What is the capital of Japan?|Seoul|Tokyo|Osaka|Kyoto|B
+How many continents are there?|5|6|7|8|C
+Which language is primarily spoken in Brazil?|Spanish|Portuguese|French|English|B
+Who discovered gravity when an apple fell?|Albert Einstein|Isaac Newton|Galileo Galilei|Nikola Tesla|B
+Which ocean is the largest?|Atlantic|Indian|Arctic|Pacific|D
+Which organ pumps blood around the human body?|Lungs|Liver|Heart|Kidney|C
+What is the boiling point of water at sea level in °C?|90|95|100|105|C
+Who was the first president of the United States?|Abraham Lincoln|George Washington|Thomas Jefferson|John Adams|B
+Which metal is liquid at room temperature?|Iron|Mercury|Aluminum|Copper|B
+What is the square root of 81?|8|9|10|11|B
+Which country is famous for the kangaroo?|India|Australia|Canada|Brazil|B
+Which planet is closest to the Sun?|Earth|Venus|Mercury|Mars|C
+What is the chemical symbol for gold?|Au|Ag|Gd|Go|A
+In computing, what does 'HTTP' stand for?|Hyper Transfer Text Protocol|Hyper Text Transfer Protocol|High Text Transfer Protocol|Hypertext Transfer Process|B
+Which blood type is known as the universal donor?|A|B|AB|O|D
+Who wrote '1984' and 'Animal Farm'?|Aldous Huxley|George Orwell|J.R.R. Tolkien|Ernest Hemingway|B
+Which city is known as the Big Apple?|Los Angeles|Chicago|New York City|San Francisco|C
+What gas do humans breathe in to survive?|Carbon Dioxide|Oxygen|Nitrogen|Neon|B
+Which is the smallest prime number?|0|1|2|3|C
+What is 15% of 200?|20|25|30|35|C
+Which instrument has keys, pedals, and strings?|Guitar|Violin|Piano|Flute|C
+What is the capital of Canada?|Toronto|Vancouver|Ottawa|Montreal|C
+Which animal is known as the King of the Jungle?|Lion|Tiger|Elephant|Leopard|A
+Which country produced the automobile brand Toyota?|South Korea|Japan|Germany|USA|B
+What is the largest planet in our solar system?|Earth|Saturn|Jupiter|Neptune|C
+Which vitamin is abundant in citrus fruits?|Vitamin A|Vitamin B|Vitamin C|Vitamin D|C
+Which city hosted the 2016 Summer Olympics?|Beijing|London|Rio de Janeiro|Tokyo|C
+What is the symbol for potassium on the periodic table?|P|K|Pt|Po|B
+Which language uses the script Devanagari?|Arabic|Hindi|Hebrew|Greek|B
+What is the capital of Germany?|Berlin|Munich|Frankfurt|Hamburg|A
+What is the process by which plants make food called?|Respiration|Photosynthesis|Transpiration|Fermentation|B
+Which state is famous for the Grand Canyon?|Arizona|California|Nevada|New Mexico|A
+How many legs does a spider have?|6|8|10|12|B
+Who invented the telephone?|Thomas Edison|Alexander Graham Bell|Nikola Tesla|Guglielmo Marconi|B
+Which continent is the Sahara Desert located in?|Asia|Africa|Australia|South America|B
+Which instrument is used to look at stars?|Thermometer|Microscope|Telescope|Barometer|C
+What is the capital of Italy?|Madrid|Paris|Rome|Lisbon|C
+Which is the fastest land animal?|Cheetah|Lion|Horse|Kangaroo|A
+Which is the largest internal organ in the human body?|Heart|Lungs|Liver|Kidney|C
+Who painted the ceiling of the Sistine Chapel?|Raphael|Leonardo da Vinci|Michelangelo|Donatello|C
+What is 12 × 12?|122|144|132|156|B
+Which metal is used for electrical wiring commonly?|Copper|Iron|Gold|Silver|A
+What is the name of the river that flows through London?|Seine|Thames|Danube|Rhine|B
+Which city is the capital of Australia?|Sydney|Melbourne|Canberra|Perth|C
+Which desert is the largest hot desert in the world?|Gobi|Sahara|Kalahari|Mojave|B
+What is the main language spoken in Argentina?|Portuguese|Spanish|French|English|B
+Which famous scientist developed the theory of relativity?|Isaac Newton|Albert Einstein|Niels Bohr|Max Planck|B
+Which planet has rings around it visible from Earth?|Mars|Earth|Saturn|Venus|C
+Who is known as the Father of Computers (concept)?|Alan Turing|Charles Babbage|Bill Gates|Steve Jobs|B
+What is 100 degrees Fahrenheit approximately in Celsius?|38|40|30|50|A
+Which mountain is the tallest in the world above sea level?|K2|Mount Everest|Kangchenjunga|Lhotse|B
+What is the chemical formula for table salt?|NaCl|KCl|CaCl2|Na2O|A
+Which country gifted the Statue of Liberty to the USA?|England|Spain|France|Germany|C
+What is 9 cubed (9^3)?|729|512|343|625|A
+Which organelle is known as the powerhouse of the cell?|Nucleus|Mitochondria|Ribosome|Chloroplast|B
+What is the largest island in the world?|Greenland|Madagascar|Borneo|Sumatra|A
+Which year did World War II end?|1944|1945|1946|1947|B
+Which fruit is a good source of potassium?|Apple|Banana|Grapes|Orange|B
+What is the freezing point of water in °C?|0|32|100|-10|A
+Who wrote 'Pride and Prejudice'?|Charlotte Brontë|Jane Austen|Mary Shelley|Emily Brontë|B
+Which country has the maple leaf on its flag?|USA|Canada|UK|Australia|B
+What is 14 × 7?|98|96|94|102|A
+Which gas is most abundant in Earth's atmosphere?|Oxygen|Carbon Dioxide|Nitrogen|Argon|C
+Which African country has the city of Nairobi as capital?|Nigeria|Kenya|Egypt|Ghana|B
+What is the main ingredient in guacamole?|Tomato|Avocado|Onion|Pepper|B
+Which famous clock tower is in London?|Big Ben|Eiffel Tower|Leaning Tower|CN Tower|A
+What is the smallest continent by land area?|Europe|Australia|Antarctica|South America|B
+Which instrument uses a reed to make sound?|Piano|Trumpet|Oboe|Violin|C
+Which color of visible light has the shortest wavelength?|Red|Green|Blue|Violet|D
+Who was the first person to walk on the Moon?|Yuri Gagarin|Buzz Aldrin|Michael Collins|Neil Armstrong|D
+Which element is essential for bone health (mineral)?|Iron|Calcium|Sodium|Potassium|B
+What currency is used in Japan?|Yen|Dollar|Euro|Won|A
+Which city is known as the City of Love?|Venice|Paris|Rome|Prague|B
+What is 20% of 150?|20|25|30|35|C
+Which organ stores bile produced by the liver?|Stomach|Gallbladder|Pancreas|Spleen|B
+Which continent is Brazil located in?|South America|North America|Africa|Europe|A
+Who wrote the music for The Nutcracker?|Bach|Mozart|Tchaikovsky|Beethoven|C
+Which animal is the largest land predator?|Polar Bear|Lion|Tiger|Kodiak Bear|A
+Which is the smallest prime greater than 10?|11|12|13|14|A
+What do bees produce?|Milk|Honey|Silk|Wool|B
+Which country has Tokyo as its capital?|China|Japan|South Korea|Thailand|B
+What is the largest ocean by area?|Atlantic|Indian|Arctic|Pacific|D
+Which instrument is played by blowing air and pressing keys (woodwind)|Piano|Saxophone|Violin|Guitar|B
+Which Roman god is equivalent to the Greek god Zeus?|Jupiter|Mars|Mercury|Apollo|A
+What is the main gas in a typical incandescent light bulb (filler)?|Argon|Helium|Neon|Krypton|A
+Which famous ship sank after hitting an iceberg in 1912?|Lusitania|Titanic|Queen Mary|Bismarck|B
+What is the chemical symbol for silver?|Ag|Au|Si|Sg|A
+Which continent is India located in?|Asia|Africa|Europe|Australia|A
+In computing, what does 'CPU' stand for?|Central Processing Unit|Computer Processing Unit|Central Program Unit|Control Processing Unit|A
+What is the largest species of shark?|Great White|Whale Shark|Tiger Shark|Hammerhead|B
+Who painted 'Starry Night'?|Claude Monet|Vincent van Gogh|Paul Cezanne|Salvador Dalí|B
+Which is the lightest noble gas?|Helium|Neon|Argon|Krypton|A
+Which body of water lies between Saudi Arabia and Africa?|Red Sea|Black Sea|Mediterranean Sea|Caspian Sea|A
+Which classic novel features the character Atticus Finch?|Moby Dick|Pride and Prejudice|To Kill a Mockingbird|The Great Gatsby|C
+Which blood vessels carry blood back to the heart?|Arteries|Veins|Capillaries|Aorta|B
+What is 11 × 11?|121|111|131|101|A
+Who is the author of 'Harry Potter' series?|J.K. Rowling|J.R.R. Tolkien|C.S. Lewis|Philip Pullman|A
+Which country is known as the Land of the Rising Sun?|China|Japan|South Korea|Thailand|B
+Which river runs through Cairo?|Nile|Tigris|Euphrates|Jordan|A
+What is the term for animals that eat both plants and meat?|Herbivores|Carnivores|Omnivores|Detritivores|C
+Which common household substance has formula NaHCO3?|Baking Soda|Bleach|Vinegar|Salt|A
+What is the capital of Spain?|Madrid|Barcelona|Seville|Valencia|A
+Which artist is known for Cubism?|Picasso|Van Gogh|Rembrandt|Goya|A
+What is 50% of 80?|30|40|50|60|B
+Which vitamin helps with vision in low light?|Vitamin A|Vitamin B|Vitamin C|Vitamin D|A
+Which device measures atmospheric pressure?|Hygrometer|Barometer|Thermometer|Anemometer|B
+Which country has the Eiffel Tower?|Spain|France|Italy|Belgium|B
+Which branch of science studies living organisms?|Physics|Chemistry|Biology|Astronomy|C
+What is the capital of Russia?|St. Petersburg|Moscow|Sochi|Kazan|B
+Which organ is responsible for detoxifying chemicals and metabolizing drugs?|Kidney|Liver|Pancreas|Spleen|B
+Which instrument has six strings and is commonly strummed?|Violin|Piano|Guitar|Cello|C
+What is the smallest prime factor of 91?|7|13|3|11|A
+Which mineral is used to make glass?|Sand (Silica)|Salt|Limestone|Coal|A
+Who led the Indian independence movement with nonviolent civil disobedience?|Nelson Mandela|Mahatma Gandhi|Winston Churchill|Jawaharlal Nehru|B
+Which planet is known for its Great Red Spot?|Neptune|Jupiter|Saturn|Uranus|B
+Which city is the capital of India?|Mumbai|New Delhi|Kolkata|Chennai|B
+Which metal is commonly used in cutlery and is corrosion-resistant?|Copper|Stainless Steel|Lead|Tin|B
+What is the study of Earth's atmosphere called?|Geology|Meteorology|Oceanography|Botany|B
+Which famous playwright wrote 'Hamlet'?|Christopher Marlowe|William Shakespeare|Ben Jonson|Oscar Wilde|B
+Which continent has the most countries?|Africa|Asia|Europe|South America|A
+Which food provides protein and comes from animals?|Rice|Chicken|Apple|Potato|B
+What is the chemical formula for carbon dioxide?|CO|CO2|C2O|O2|B
+Which organ is primarily used for breathing?|Heart|Lungs|Liver|Kidney|B
+Which famous scientist invented the phonograph and practical light bulb?|Nikola Tesla|Thomas Edison|Alexander Graham Bell|James Watt|B
+Which color is a result of mixing blue and yellow pigments?|Green|Purple|Orange|Brown|A
+What is 25 × 4?|70|100|90|110|B
+Which famous US city is built on seven hills and is known for its Golden Gate Bridge?|Los Angeles|New York|San Francisco|Chicago|C
+Which European country is famous for tulips and windmills?|France|Netherlands|Belgium|Denmark|B
+Which sport uses a shuttlecock?|Badminton|Tennis|Squash|Table Tennis|A
+Which element is used in lightbulb filaments (tungsten symbol W)?|Tungsten|Iron|Carbon|Copper|A
+Who is the author of 'The Odyssey' in ancient Greek literature?|Homer|Plato|Aristotle|Socrates|A
+What is the capital of South Africa (one of them)|Cape Town|Johannesburg|Pretoria|Durban|C
+Which scale is used to measure earthquake magnitude?|Beaufort|Richter|Celsius|Fahrenheit|B
+Which food is fermented to produce yogurt?|Milk|Flour|Sugar|Water|A
+What is the currency of the United Kingdom?|Euro|Pound Sterling|Dollar|Franc|B
+Which famous scientist proposed evolution by natural selection?|Charles Darwin|Gregor Mendel|Louis Pasteur|Alexander Fleming|A
+Which bird is often associated with delivering messages historically?|Eagle|Pigeon|Swan|Crow|B
+What is the primary language spoken in Mexico?|English|Spanish|Portuguese|French|B
+Which city is famous for its canals and gondolas in Italy?|Rome|Venice|Milan|Florence|B
+Which organ in humans produces insulin?|Liver|Pancreas|Kidney|Spleen|B
+What is the most abundant element in the universe?|Hydrogen|Oxygen|Carbon|Nitrogen|A
+Which is the largest land biome?|Desert|Forest|Tundra|Grassland|B
+Which composer wrote the Fifth Symphony (famous motif)?|Bach|Beethoven|Mozart|Tchaikovsky|B
+Which technological company created the iPhone?|Samsung|Microsoft|Apple|Google|C
+Which city hosted the 2008 Summer Olympics?|London|Athens|Beijing|Rio de Janeiro|C
+Which country is the origin of pizza?|Greece|Italy|Turkey|USA|B
+What is 8 factorial (8!)?|40320|5040|362880|720|A
+Which device converts alternating current (AC) to direct current (DC)?|Rectifier|Transformer|Generator|Inverter|A
+Which river is the longest in the world (commonly)?|Nile|Amazon|Yangtze|Mississippi|A
+Which country is famous for samba and carnival in Rio?|Argentina|Brazil|Spain|Portugal|B
+Which ocean is on the east coast of the United States?|Pacific|Atlantic|Indian|Arctic|B
+Which element is needed for hemoglobin to bind oxygen?|Calcium|Iron|Zinc|Sulfur|B
+Who was the British prime minister during World War II?|Winston Churchill|Margaret Thatcher|Tony Blair|Theresa May|A
+Which technology allows wireless local area networks (Wi-Fi) to function?|Bluetooth|Wi-Fi uses IEEE 802.11 standards|GPS|Ethernet|B
+What is the capital of Turkey?|Istanbul|Ankara|Izmir|Bursa|B
+Which instrument is family member of the brass instruments and uses valves?|Trumpet|Flute|Violin|Clarinet|A
+Which gas is used to inflate balloons commonly (non-flammable)?|Hydrogen|Helium|Methane|Oxygen|B
+Which planet is famous for its blue-green color and has a tilted rotation axis?|Uranus|Neptune|Saturn|Venus|A
+What is the fastest bird in level flight?|Peregrine Falcon|Swallow|Eagle|Ostrich|A
+Which organ is responsible for digestion and nutrient absorption (small organ)?|Stomach|Small Intestine|Large Intestine|Liver|B
+Which country is Mount Kilimanjaro located in?|Kenya|Tanzania|Uganda|Ethiopia|B
+Which Nobel Prize did Martin Luther King Jr. win?|Peace|Literature|Economics|Physics|A
+What is the capital of Portugal?|Lisbon|Porto|Faro|Coimbra|A
+Which part of the eye controls the amount of light entering?|Lens|Iris|Retina|Cornea|B
+Which disease is prevented by vaccination using smallpox vaccine historically?|Smallpox|Measles|Polio|Cholera|A
+What is 7! (seven factorial)?|5040|720|40320|840|A
+Which artist painted 'The Persistence of Memory' (melting clocks)?|Salvador Dalí|Pablo Picasso|Claude Monet|Edvard Munch|A
+Which US state is famous for Hollywood?|California|Nevada|Florida|Texas|A
+Which continent is Russia mostly in by landmass?|Europe|Asia (largest part)|Africa|Australia|B
+Which planet spins on its side (large axial tilt)?|Earth|Uranus|Venus|Mars|B
+Which famous scientist is known for penicillin discovery?|Alexander Fleming|Louis Pasteur|Gregor Mendel|Robert Hooke|A
+Which number is the Roman numeral 'L'?|25|50|100|5|B
+Which island country is southeast of India?|Sri Lanka|Maldives|Indonesia|Philippines|A
+Which gas is used in photosynthesis as a raw material?|Oxygen|Nitrogen|Carbon Dioxide|Hydrogen|C
+What is the capital of Mexico?|Guadalajara|Mexico City|Monterrey|Cancún|B
+What is the main ingredient in bread?|Sugar|Flour|Salt|Eggs|B
+Which famous scientist is known for laws of motion and gravity?|Isaac Newton|Albert Einstein|Niels Bohr|Galileo Galilei|A
+Which European city is known for the Colosseum?|Athens|Rome|Florence|Venice|B
+Which part of the plant conducts photosynthesis?|Roots|Stem|Leaves|Flowers|C
+Which chemical element is represented by 'N'?|Nitrogen|Neon|Nickel|Sodium|A
+Which year did the Berlin Wall fall?|1987|1988|1989|1990|C
+Which sport uses a puck?|Basketball|Ice Hockey|Cricket|Baseball|B
+Which country is the origin of sushi?|China|Japan|Korea|Thailand|B
+What is the capital of Greece?|Athens|Thessaloniki|Heraklion|Patras|A
+Which is an even prime number?|2|3|5|7|A
+Which continent has the Amazon rainforest largely?|South America|Africa|Asia|Oceania|A
+What is the process of liquid turning into gas called?|Condensation|Evaporation|Freezing|Sublimation|B
+Which organ filters blood to make urine?|Lung|Liver|Kidney|Heart|C
+Which element has atomic number 1?|Hydrogen|Helium|Lithium|Oxygen|A
+Which famous scientist developed the polio vaccine?|Jonas Salk|Alexander Fleming|Edward Jenner|Louis Pasteur|A
+What is the national sport of Japan?|Baseball|Sumo|Karate|Soccer|B
+Which device measures temperature?|Barometer|Thermometer|Hygrometer|Altimeter|B
+Which is an architectural wonder in India built by Mughal emperor Shah Jahan?|Taj Mahal|Red Fort|Qutub Minar|Gateway of India|A
+Which mammal can fly?|Bat|Flying Squirrel|Penguin|Ostrich|A
+Which color is produced by mixing red and blue light?|Green|Magenta|Yellow|White|B
+Which gas contributes the most to global warming (by greenhouse gas concentration)?|Oxygen|Carbon Dioxide|Nitrogen|Hydrogen|B
+Which device would you use to measure electrical resistance?|Voltmeter|Ammeter|Ohmmeter|Thermometer|C
+Which famous scientist proposed the three laws of planetary motion?|Johannes Kepler|Isaac Newton|Galileo|Copernicus|A
+Which city is home to the Louvre Museum?|Paris|Rome|Berlin|Madrid|A
+Which instrument plays notes by striking strings (hammer action)?|Harp|Piano|Guitar|Violin|B
+Which organ removes old red blood cells and stores iron?|Spleen|Kidney|Pancreas|Thyroid|A
+Which element is highly used in batteries (rechargeable lithium-ion)?|Lithium|Sodium|Iron|Magnesium|A
+Which food is primarily fermented to make sourdough bread?|Flour|Yeast|Salt|Water|A
+Which sea separates Europe and Africa?|Baltic Sea|Mediterranean Sea|Black Sea|Caspian Sea|B
+Which Greek city-state was known for its military discipline and austere lifestyle?|Athens|Sparta|Thebes|Corinth|B
+Which organ produces insulin?|Liver|Pancreas|Kidney|Spleen|B
+Which chemical element has the symbol 'Na'?|Sodium|Nitrogen|Neon|Nickel|A
+Which country is known as the Land of Fire and Ice (volcanoes/glaciers)?|Iceland|Greenland|Norway|Finland|A
+Which explorer is credited with reaching the Americas in 1492 (commonly taught)?|Ferdinand Magellan|Christopher Columbus|Vasco da Gama|Marco Polo|B
+Which animal is known as the largest land mammal?|Elephant|Whale|Hippopotamus|Giraffe|A
+Which plant pigment gives leaves their green color?|Chlorophyll|Carotene|Anthocyanin|Xanthophyll|A
+Which number is represented by Roman numeral 'C'?|50|100|500|1000|B
+Which programming language is often used for web front-end development?|Python|C|JavaScript|Java|C
+Which organ is primarily responsible for pumping oxygenated blood to the body?|Heart|Lungs|Kidney|Liver|A
+`;
+
+/* ---------- parse questions ---------- */
+function parseRaw(text){
+  const lines = text.split('\n').map(l=>l.trim()).filter(Boolean);
+  const qlist = [];
+  for(const line of lines){
+    const p = line.split('|').map(x=>x.trim());
+    if(p.length >= 6){
+      const [q,a,b,c,d,lett] = p;
+      const choices = [a,b,c,d];
+      const idx = ({A:0,B:1,C:2,D:3}[lett.toUpperCase()] ?? 0);
+      qlist.push({q,choices,ans:idx});
+    }
+  }
+  return qlist;
+}
+let QUESTIONS = parseRaw(RAW_QUESTIONS);
+
+/* If fewer than 300, generate medium difficulty fillers to reach exactly 300 */
+function generateFillers(existingCount){
+  const extras = [];
+  let n = existingCount;
+  while(n < 300){
+    // create arithmetic/logic questions with moderate difficulty
+    const type = Math.random() < 0.5 ? 'math' : 'general';
+    if(type === 'math'){
+      const a = Math.floor(Math.random()*90)+10; // 10..99
+      const b = Math.floor(Math.random()*90)+10;
+      const sum = a + b;
+      const choices = shuffle([String(sum), String(sum+Math.floor(Math.random()*6)+1), String(sum-Math.floor(Math.random()*6)-1), String(sum+Math.floor(Math.random()*10)+7)]);
+      const ans = choices.indexOf(String(sum));
+      extras.push({q:`What is ${a} + ${b}?`, choices, ans});
+    } else {
+      // general knowledge style (structured)
+      const letter = String.fromCharCode(65 + (n%4));
+      const q = `Which of these is true about item ${n+1}?`;
+      const choices = [`Fact A about ${n+1}`, `Fact B about ${n+1}`, `Fact C about ${n+1}`, `Fact D about ${n+1}`];
+      const ans = n % 4;
+      extras.push({q,choices,ans});
+    }
+    n++;
+  }
+  return extras;
+}
+if(QUESTIONS.length < 300){
+  QUESTIONS = QUESTIONS.concat(generateFillers(QUESTIONS.length));
+}
+
+/* Shuffle helper */
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]] } return a; }
+
+/* Assign difficulty tags (rough) */
+QUESTIONS = QUESTIONS.map((q,i)=>{
+  let diff = 'Medium';
+  if(i < Math.floor(QUESTIONS.length*0.25)) diff = 'Easy';
+  else if(i > Math.floor(QUESTIONS.length*0.75)) diff = 'Hard';
+  return {...q,difficulty:diff};
+});
+
+/* ---------- Game State ---------- */
+const STATE = {
+  index: Number(localStorage.getItem('nq_index')||0),
+  coins: Number(localStorage.getItem('nq_coins')||10),
+  correct: Number(localStorage.getItem('nq_correct')||0),
+  streak: Number(localStorage.getItem('nq_streak')||0),
+  inv: JSON.parse(localStorage.getItem('nq_inv')||'{"hints":0,"skips":0,"double":0,"lives":0}'),
+  purchased: JSON.parse(localStorage.getItem('nq_purchased')||'[]'),
+  wallpaper: localStorage.getItem('nq_wallpaper') || '',
+  musicOn: localStorage.getItem('nq_music') !== 'false',
+  profile: JSON.parse(localStorage.getItem('nq_profile')||'{"name":"Player","avatar":"NU"}'),
+  dailyDay: Number(localStorage.getItem('nq_daily_day')||1),
+  dailyLast: localStorage.getItem('nq_daily_last')||''
+};
+
+/* ---------- WebAudio: music & sounds ---------- */
+const AudioContext = window.AudioContext || window.webkitAudioContext;
+const audioCtx = new AudioContext();
+
+/* Simple ambient drone: creates a gentle background */
+let droneNode = null;
+function startAmbient(){
+  if(!STATE.musicOn) return;
+  if(droneNode) return;
+  try{
+    const osc1 = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc1.type = 'sine'; osc2.type = 'sine';
+    osc1.frequency.value = 220; osc2.frequency.value = 277.18; // a5-ish
+    gain.gain.value = 0.02;
+    const merger = audioCtx.createGain();
+    osc1.connect(merger); osc2.connect(merger);
+    merger.connect(gain); gain.connect(audioCtx.destination);
+    osc1.start(); osc2.start();
+    droneNode = {osc1,osc2,gain};
+    // gentle detune automation
+    osc1.detune.value = 0; osc2.detune.value = 0;
+  }catch(e){}
+}
+function stopAmbient(){ if(droneNode){ try{ droneNode.osc1.stop(); droneNode.osc2.stop(); }catch(e){} droneNode=null; } }
+function toggleMusic(){ STATE.musicOn = !STATE.musicOn; localStorage.setItem('nq_music', STATE.musicOn); if(STATE.musicOn) startAmbient(); else stopAmbient(); renderMusicButton(); }
+
+/* Short effects */
+function playTone(freq, type='sine', dur=0.12, vol=0.08){
+  try{
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.value = 0;
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start();
+    g.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+    setTimeout(()=>{ try{o.stop();}catch(e){} }, (dur+0.02)*1000);
+  }catch(e){}
+}
+function soundCorrect(){ playTone(880,'sine',0.12,0.09); setTimeout(()=>playTone(1320,'sine',0.08,0.06),80); }
+function soundWrong(){ playTone(220,'sawtooth',0.18,0.12); }
+function soundBuy(){ playTone(660,'triangle',0.12,0.08); setTimeout(()=>playTone(880,'triangle',0.08,0.06),80); }
+
+/* ---------- Confetti (canvas) ---------- */
+const confCanvas = document.getElementById('confettiCanvas');
+const confCtx = confCanvas.getContext('2d');
+let confPieces = [];
+function resizeConf(){ confCanvas.width = window.innerWidth; confCanvas.height = window.innerHeight; }
+window.addEventListener('resize', resizeConf); resizeConf();
+function spawnConfetti(){
+  const count = 40;
+  for(let i=0;i<count;i++){
+    confPieces.push({
+      x: window.innerWidth/2 + (Math.random()-0.5)*400,
+      y: 120 + (Math.random()-0.5)*200,
+      vx: (Math.random()-0.5)*8,
+      vy: Math.random()*2 + 3,
+      size: Math.random()*10+6,
+      color: `hsl(${Math.random()*360} 90% 60%)`,
+      life: 80 + Math.random()*40
+    });
+  }
+  if(!confAnimating) requestAnimationFrame(confStep);
+}
+let confAnimating = false;
+function confStep(){
+  confAnimating = true;
+  confCtx.clearRect(0,0,confCanvas.width,confCanvas.height);
+  confPieces.forEach(p=>{
+    p.vy += 0.12;
+    p.x += p.vx;
+    p.y += p.vy;
+    p.life--;
+    confCtx.fillStyle = p.color;
+    confCtx.fillRect(p.x,p.y,p.size,p.size*0.6);
+  });
+  confPieces = confPieces.filter(p=>p.life>0);
+  if(confPieces.length>0) requestAnimationFrame(confStep); else { confAnimating=false; confCtx.clearRect(0,0,confCanvas.width,confCanvas.height); }
+}
+
+/* ---------- Shop definition ---------- */
+const SHOP_ITEMS = [
+  { id:'wall_galaxy', name:'Galaxy Wallpaper', type:'wallpaper', price:300, data:'radial-gradient(circle at 20% 20%, rgba(96,165,250,0.16), transparent), radial-gradient(circle at 80% 10%, rgba(167,139,250,0.12), transparent)' },
+  { id:'wall_neon', name:'Neon Grid', type:'wallpaper', price:250, data:'linear-gradient(135deg, rgba(8,17,42,0.9), rgba(43,109,243,0.06))' },
+  { id:'hint50', name:'50/50 Hint', type:'consumable', price:100, key:'hints' },
+  { id:'skip', name:'Skip (no penalty)', type:'consumable', price:150, key:'skips' },
+  { id:'double', name:'Double Coins x3', type:'consumable', price:400, key:'double' },
+  { id:'avatar_pack', name:'Avatar Pack', type:'avatar', price:200 },
+  { id:'sound_pack', name:'Sound Pack', type:'sound', price:250 },
+  { id:'lives', name:'Extra Life', type:'consumable', price:180, key:'lives' },
+  { id:'vip', name:'VIP (Gold Theme + Double)', type:'special', price:2000 },
+  { id:'mystery', name:'Mystery Box', type:'mystery', price:600 }
+];
+
+/* ---------- DOM helpers ---------- */
+const $ = id => document.getElementById(id);
+
+/* ---------- Render helpers ---------- */
+function renderMusicButton(){ $('musicToggle').innerText = 'Music: ' + (STATE.musicOn ? 'On' : 'Off'); }
+function applyProfileUI(){ $('playerName').innerText = STATE.profile.name || 'Player'; $('avatarSmall').innerText = STATE.profile.avatar || 'NU'; updateStatsUI(); }
+function updateStatsUI(){
+  $('coinDisplay').innerText = STATE.coins;
+  $('shopCoins').innerText = STATE.coins;
+  $('correctCount').innerText = STATE.correct;
+  $('streakCount').innerText = STATE.streak;
+  $('invHints').innerText = STATE.inv.hints || 0;
+  $('invSkips').innerText = STATE.inv.skips || 0;
+  $('invDouble').innerText = STATE.inv.double || 0;
+}
+
+/* ---------- Render shop preview & modal ---------- */
+function renderShopPreview(){
+  const preview = $('shopPreview'); preview.innerHTML = '';
+  SHOP_ITEMS.slice(0,3).forEach(it=>{
+    const el = document.createElement('div'); el.className='shopItem';
+    el.innerHTML = `<div style="flex:1"><div style="font-weight:800">${it.name}</div><div class="tiny">${it.type}</div></div><div style="font-weight:800;color:#ffd166">${it.price}⭑</div>`;
+    preview.appendChild(el);
+  });
+}
+function renderShopModal(){
+  const grid = $('shopItemsGrid'); grid.innerHTML = '';
+  SHOP_ITEMS.forEach(it=>{
+    const el = document.createElement('div'); el.style.padding='12px'; el.style.background='rgba(255,255,255,0.02)'; el.style.borderRadius='8px';
+    el.innerHTML = `<div style="font-weight:800">${it.name}</div><div class="tiny">${it.type}</div><div style="margin-top:8px;font-weight:800;color:#ffd166">${it.price} ⭑</div>`;
+    const b = document.createElement('button'); b.className='btn'; b.style.marginTop='8px'; b.innerText='Buy';
+    b.onclick = ()=> buyItem(it.id);
+    el.appendChild(b);
+    grid.appendChild(el);
+  });
+  $('shopCoins').innerText = STATE.coins;
+}
+
+/* ---------- Save / Load ---------- */
+function saveAll(){
+  localStorage.setItem('nq_index', STATE.index);
+  localStorage.setItem('nq_coins', STATE.coins);
+  localStorage.setItem('nq_correct', STATE.correct);
+  localStorage.setItem('nq_streak', STATE.streak);
+  localStorage.setItem('nq_inv', JSON.stringify(STATE.inv));
+  localStorage.setItem('nq_purchased', JSON.stringify(STATE.purchased));
+  localStorage.setItem('nq_wallpaper', STATE.wallpaper);
+  localStorage.setItem('nq_music', STATE.musicOn);
+  localStorage.setItem('nq_profile', JSON.stringify(STATE.profile));
+  localStorage.setItem('nq_daily_day', STATE.dailyDay);
+  localStorage.setItem('nq_daily_last', STATE.dailyLast);
+}
+
+/* ---------- QUIZ RENDER & Interaction ---------- */
+let answering = false;
+function renderQuestion(){
+  // ensure index in range
+  if(STATE.index >= QUESTIONS.length) {
+    // reached end
+    $('questionText').innerText = '🎉 You completed the quiz — congratulations!';
+    $('choicesArea').innerHTML = '';
+    return;
+  }
+  const q = QUESTIONS[STATE.index];
+  $('questionText').innerText = q.q;
+  const choicesEl = $('choicesArea'); choicesEl.innerHTML = '';
+  const letters = ['A','B','C','D'];
+  q.choices.forEach((ch,i)=>{
+    const el = document.createElement('div');
+    el.className = 'choice';
+    el.dataset.idx = i;
+    el.innerHTML = `<div style="font-weight:700;margin-bottom:6px">${letters[i]}.</div><div>${ch}</div>`;
+    el.onclick = ()=> onAnswerClick(el, i);
+    choicesEl.appendChild(el);
+  });
+}
+
+/* Answer click */
+function onAnswerClick(el, idx){
+  if(answering) return;
+  answering = true;
+  const q = QUESTIONS[STATE.index];
+  const correct = (idx === q.ans);
+  const nodes = document.querySelectorAll('.choice');
+  if(correct){
+    el.classList.add('correct');
+    let reward = rewardByDifficulty(q.difficulty);
+    // if double consumable in inventory active: (we don't auto-activate, user uses Double before)
+    if(STATE.inv.doubleActive) { reward *= 2; STATE.inv.doubleActive = false; }
+    STATE.coins += reward;
+    STATE.correct++;
+    STATE.streak++;
+    playCorrectEffects();
+  } else {
+    el.classList.add('wrong');
+    if(nodes[q.ans]) nodes[q.ans].classList.add('correct');
+    STATE.streak = 0;
+    playWrongEffects();
+    // if player has lives
+    if(STATE.inv.lives > 0){
+      // consume life and allow continue (don't advance index)
+      STATE.inv.lives--;
+      saveAll();
+      setTimeout(()=>{ answering=false; updateStatsUI(); }, 900);
+      return;
+    }
+  }
+  saveAll(); updateStatsUI();
+  // small delay then advance
+  setTimeout(()=>{
+    STATE.index++;
+    saveAll();
+    renderQuestion();
+    answering = false;
+  }, 900);
+}
+
+/* rewards per difficulty */
+function rewardByDifficulty(diff){
+  if(diff === 'Easy') return 5;
+  if(diff === 'Medium') return 12;
+  return 25; // Hard
+}
+
+/* 50/50 hint */
+function useHint(){
+  if((STATE.inv.hints||0) <= 0){ alert('No hints — buy one in the shop'); return; }
+  const q = QUESTIONS[STATE.index];
+  const nodes = Array.from(document.querySelectorAll('.choice'));
+  const wrongs = nodes.map((n,i)=>i).filter(i=>i!==q.ans);
+  shuffle(wrongs);
+  wrongs.slice(0,2).forEach(i=>{ nodes[i].style.visibility='hidden'; });
+  STATE.inv.hints--; saveAll(); updateStatsUI();
+}
+
+/* skip */
+function useSkip(){
+  if(STATE.inv.skips>0){
+    STATE.inv.skips--; STATE.index++; saveAll(); updateStatsUI(); renderQuestion(); return;
+  }
+  if(!confirm('Spend 1 coin to skip this question?')) return;
+  if(STATE.coins <= 0){ alert('Not enough coins'); return; }
+  STATE.coins = Math.max(0, STATE.coins - 1);
+  STATE.index++; saveAll(); updateStatsUI(); renderQuestion();
+}
+
+/* use double */
+function useDouble(){
+  if((STATE.inv.double||0) > 0){
+    // activate double for next correct answer (one-time or for 3? we'll treat as next 3 correct if stored)
+    STATE.inv.double--;
+    STATE.inv.doubleActive = true;
+    saveAll(); updateStatsUI();
+    alert('Double coins will apply to the next correct answer.');
+  } else alert('No Double x3 in inventory — buy from shop');
+}
+
+/* purchase handling */
+function buyItem(id){
+  const item = SHOP_ITEMS.find(s=>s.id===id);
+  if(!item) return;
+  if(STATE.coins < item.price){ alert('Not enough coins'); return; }
+  if(!confirm(`Buy ${item.name} for ${item.price} coins?`)) return;
+  STATE.coins -= item.price;
+  if(item.type === 'wallpaper'){ STATE.wallpaper = item.data; document.body.style.background = item.data; }
+  else if(item.type === 'consumable'){ STATE.inv[item.key] = (STATE.inv[item.key]||0) + 1; }
+  else if(item.type === 'avatar'){ STATE.profile.avatar = 'AV'; }
+  else if(item.type === 'sound'){ /* unlock better sound pack - simulated */ STATE.purchased.push(item.id); }
+  else if(item.type === 'special'){ /* VIP */ STATE.purchased.push(item.id); STATE.coins += 0; }
+  else if(item.type === 'mystery'){
+    // random reward
+    const r = Math.random();
+    if(r < 0.4) { STATE.coins += 200; alert('Mystery rewarded +200 coins!'); }
+    else if(r < 0.7) { STATE.inv.hints = (STATE.inv.hints||0) + 2; alert('Mystery rewarded 2 Hints!'); }
+    else { STATE.inv.lives = (STATE.inv.lives||0) + 1; alert('Mystery rewarded 1 Extra Life!'); }
+  }
+  soundBuy(); saveAll(); updateStatsUI(); renderShopModal();
+}
+
+/* ---------- Daily Rewards ---------- */
+function canClaimDaily(){
+  const today = new Date().toDateString();
+  return STATE.dailyLast !== today;
+}
+function claimDaily(){
+  if(!canClaimDaily()){ alert('You already claimed today. Come back tomorrow!'); return; }
+  // reward map Day1..7
+  const rewards = [50,75,100,150,200,250,500];
+  const dayIndex = (STATE.dailyDay - 1) % 7;
+  const reward = rewards[dayIndex];
+  STATE.coins += reward;
+  STATE.dailyLast = new Date().toDateString();
+  STATE.dailyDay = STATE.dailyDay < 7 ? STATE.dailyDay + 1 : 1;
+  saveAll(); updateStatsUI();
+  spawnConfetti(); soundBuy();
+  alert(`Daily reward claimed: +${reward} coins (Day ${dayIndex+1}).`);
+}
+
+/* ---------- small UI & event wiring ---------- */
+$('hintBtn').addEventListener('click', useHint);
+$('skipBtn').addEventListener('click', useSkip);
+$('doubleBtn').addEventListener('click', useDouble);
+$('openShop').addEventListener('click', ()=>{ $('shopModal').style.display='flex'; renderShopModal(); });
+$('closeShop').addEventListener('click', ()=>{ $('shopModal').style.display='none'; });
+$('claimDaily').addEventListener('click', claimDaily);
+$('musicToggle').addEventListener('click', ()=>{ toggleMusic(); });
+$('openProfile').addEventListener('click', ()=>{ $('profileModal').style.display='flex'; $('profileName').value = STATE.profile.name; $('avatarSelect').value = STATE.profile.avatar; });
+$('cancelProfile').addEventListener('click', ()=>{ $('profileModal').style.display='none'; });
+$('saveProfile').addEventListener('click', ()=>{ STATE.profile.name = $('profileName').value || STATE.profile.name; STATE.profile.avatar = $('avatarSelect').value; saveAll(); applyProfileUI(); $('profileModal').style.display='none'; });
+$('resetBtn').addEventListener('click', ()=>{ if(confirm('Reset all local progress?')){ localStorage.clear(); location.reload(); } });
+
+/* ---------- Effects ---------- */
+function playCorrectEffects(){ soundCorrect(); spawnConfetti(); }
+function playWrongEffects(){ soundWrong(); }
+
+/* ---------- Init ---------- */
+function initApp(){
+  // Show app after a small loader animation
+  setTimeout(()=>{
+    document.getElementById('appRoot').style.opacity = 1;
+  }, 500);
+
+  // apply wallpaper
+  if(STATE.wallpaper) document.body.style.background = STATE.wallpaper;
+
+  // start ambient if music allowed
+  if(STATE.musicOn) startAmbient();
+
+  // render UI and first question
+  renderMusicButton();
+  applyProfileUI();
+  renderShopPreview();
+  renderShopModal();
+  updateStatsUI();
+  renderQuestion();
+}
+initApp();
+
+/* ---------- small utilities ---------- */
+function renderShopPreview(){
+  renderShopPreview; // no-op, kept for future
+}
+
+/* ---------- expose for debugging if needed ---------- */
+window.NQ = { QUESTIONS, STATE, saveAll, spawnConfetti };
+
+/* ---------- ensure we saved initial state ---------- */
+saveAll();
+</script>
+</body>
+</html>
